@@ -214,6 +214,27 @@ cc_test_qnx(
 )
 ```
 
+### Passing Test Args
+
+The `cc_test_qnx`, `rust_test_qnx` and `test_qnx` macros take `args`.
+The test binary in the guest gets them, followed by any `--test_arg`.
+The wrapper does not forward the args of the wrapped test target.
+Set them on the wrapper too:
+
+```python
+rust_test_qnx(
+    name = "main_rust_qnx",
+    args = ["--test-threads=1"],
+    rust_test = ":main_rust",
+)
+```
+
+```shell
+bazel test --config=qnx-x86_64 //test:main_cpp_qnx --test_arg=--gtest_repeat=2
+```
+
+The `--config=run-under-qnx-*` mode forwards the target args and `--test_arg`.
+
 ### Environment Variables
 
 | Variable | Default | Description |

@@ -51,6 +51,24 @@ cc_test_qnx(
     cc_test = ":env_forward",
 )
 
+cc_test(
+    name = "args_forward",
+    srcs = ["args_forward.cpp"],
+    args = [
+        "--forwarded",
+        "\"it's forwarded\"",
+    ],
+)
+
+cc_test_qnx(
+    name = "args_forward_qnx",
+    args = [
+        "--forwarded",
+        "\"it's forwarded\"",
+    ],
+    cc_test = ":args_forward",
+)
+
 rust_test(
     name = "main_rust",
     srcs = ["main_rust.rs"],

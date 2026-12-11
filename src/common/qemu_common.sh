@@ -77,6 +77,30 @@ qemu_setup_accel() {
     esac
 }
 
+# Write the test args to <fsdev_path>/cc_test_qnx_extra_args.sh.
+# run_test.sh sources this fragment in the guest and passes the args on.
+# Each arg is single-quoted with its quotes escaped, so it stays verbatim.
+# Without args, the function removes a stale fragment.
+# Usage: qemu_write_extra_args <fsdev_path> [arg...]
+qemu_write_extra_args() {
+    local fsdev_path="$1"
+    shift
+    # Expands to the four characters '\'' — closes the quote, escapes one, reopens.
+    local sq_escape="'\\''"
+    local arg
+
+    rm -f "${fsdev_path}/cc_test_qnx_extra_args.sh"
+    if (($# > 0)); then
+        {
+            printf 'set --'
+            for arg in "$@"; do
+                printf " '%s'" "${arg//\'/${sq_escape}}"
+            done
+            printf '\n'
+        } > "${fsdev_path}/cc_test_qnx_extra_args.sh"
+    fi
+}
+
 # Write selected host variables as shell-escaped exports at
 # <fsdev_path>/cc_test_qnx_env.sh, sourced by prepare_test.sh in the guest.
 # All caller variables are collected before output handling begins so helper

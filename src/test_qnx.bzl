@@ -55,7 +55,7 @@ _get_so_libs = rule(
     },
 )
 
-def _test_qnx(name, test, excluded_tests_filter, flaky, tags):
+def _test_qnx(name, test, excluded_tests_filter, flaky, tags, args):
     """Shared implementation for compiling and running QNX unit tests.
 
     Args:
@@ -64,6 +64,7 @@ def _test_qnx(name, test, excluded_tests_filter, flaky, tags):
       excluded_tests_filter: list of tests to be excluded from execution.
       flaky: whether the test is flaky.
       tags: tags that are forwarded to the test target
+      args: args of the test binary in the guest
     """
     excluded_tests_filter = excluded_tests_filter if excluded_tests_filter else []
 
@@ -159,7 +160,7 @@ def _test_qnx(name, test, excluded_tests_filter, flaky, tags):
         args = [
             "$(location @score_qnx_unit_tests//src:init)",
             "$(location :%s_pkg_tar)" % name,
-        ],
+        ] + args,
         data = [
             ":%s_pkg_tar" % name,
             "@score_qnx_unit_tests//src:init",
@@ -202,7 +203,7 @@ def _test_qnx(name, test, excluded_tests_filter, flaky, tags):
         tags = ["manual"],
     )
 
-def test_qnx(name, test, excluded_tests_filter = None, flaky = False, tags = []):
+def test_qnx(name, test, excluded_tests_filter = None, flaky = False, tags = [], args = []):
     """Compile and run a QNX unit test in a QEMU microVM.
 
     Supports both cc_test and rust_test targets (any target providing
@@ -217,5 +218,9 @@ def test_qnx(name, test, excluded_tests_filter = None, flaky = False, tags = [])
         FooTest.* - do not run any test from test suite FooTest
         *FooTest.* - runs all non FooTest tests.
       flaky: whether the test should be marked as flaky.
+      tags: tags that are forwarded to the test target
+      args: args of the test binary in the guest.
+        Args from --test_arg follow them.
+        The wrapper does not forward the args of the wrapped test target.
     """
-    _test_qnx(name, test, excluded_tests_filter, flaky, tags)
+    _test_qnx(name, test, excluded_tests_filter, flaky, tags, args)
