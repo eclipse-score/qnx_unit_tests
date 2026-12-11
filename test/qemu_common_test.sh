@@ -170,6 +170,25 @@ printf keep > "$created_dir/payload"
 qemu_cleanup_fsdev
 [[ ! -e "$created_dir" ]] || fail "cleanup retained helper-created FSDEV_PATH"
 
+# Test args round-trip through the fragment that the guest shell sources,
+# with spaces, single quotes, shell metacharacters and empty args intact.
+args_fragment="$scratch/cc_test_qnx_extra_args.sh"
+qemu_write_extra_args "$scratch" --test-threads=1 "with space" "single' quote" '$(false) `false` $HOME \' ""
+sh -c '
+    set --
+    . "$0"
+    [ "$#" -eq 5 ] || { echo "FAIL: expected 5 args, got $#" >&2; exit 1; }
+    [ "$1" = "--test-threads=1" ] || exit 1
+    [ "$2" = "with space" ] || exit 1
+    [ "$3" = "single'"'"' quote" ] || exit 1
+    [ "$4" = "\$(false) \`false\` \$HOME \\" ] || exit 1
+    [ "$5" = "" ] || exit 1
+' "$args_fragment" || fail "test args did not round-trip"
+
+# Without args, the helper removes a stale args fragment.
+qemu_write_extra_args "$scratch"
+[[ ! -e "$args_fragment" ]] || fail "no args should remove the args fragment"
+
 # Result extraction runs in a subprocess since it exits with the test status.
 result_dir="$scratch/results"
 mkdir -p "$result_dir/test_results" "$scratch/outputs"

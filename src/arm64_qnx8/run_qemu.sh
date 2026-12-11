@@ -23,12 +23,17 @@ SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 
 IFS_IMAGE=$1
 TEST_IMAGE=$2
+# The remaining args are the test args (sh_test args and --test_arg).
+shift 2
 
 trap qemu_cleanup_fsdev EXIT
 qemu_setup_fsdev
 
 # Share test image via the 9p host directory (mounted as /opt/tests in the VM)
 tar xf "${TEST_IMAGE}" -C "${FSDEV_PATH}"
+
+# Write test args as a fragment run_test.sh sources (see qemu_common.sh).
+qemu_write_extra_args "${FSDEV_PATH}" "$@"
 
 # Forward selected environment variables into the guest VM (see qemu_common.sh).
 qemu_write_forwarded_env "${FSDEV_PATH}"

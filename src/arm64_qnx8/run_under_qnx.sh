@@ -55,22 +55,8 @@ else
     echo "-" > "${FSDEV_PATH}/cc_test_qnx_filters.txt"
 fi
 
-# Expands to the four characters '\'' — closes the quote, escapes one, reopens.
-# Used by both fragments below to quote arbitrary values for the guest shell.
-SQ_ESCAPE="'\\''"
-
-# Write test args as a fragment run_test.sh sources to set the positional
-# parameters it passes to the binary. Each arg is single-quoted, with embedded
-# single quotes escaped, so spaces and shell metacharacters survive verbatim.
-if [[ ${#TEST_ARGS[@]} -gt 0 ]]; then
-    {
-        printf 'set --'
-        for arg in "${TEST_ARGS[@]}"; do
-            printf " '%s'" "${arg//\'/${SQ_ESCAPE}}"
-        done
-        printf '\n'
-    } > "${FSDEV_PATH}/cc_test_qnx_extra_args.sh"
-fi
+# Write test args as a fragment run_test.sh sources (see qemu_common.sh).
+qemu_write_extra_args "${FSDEV_PATH}" "${TEST_ARGS[@]}"
 
 # Forward selected environment variables into the guest VM (see qemu_common.sh).
 qemu_write_forwarded_env "${FSDEV_PATH}"
