@@ -153,10 +153,7 @@ def _test_qnx(name, test, excluded_tests_filter, flaky, tags, args):
 
     sh_test(
         name = name,
-        srcs = select({
-            "@platforms//cpu:x86_64": ["@score_qnx_unit_tests//src:x86_64_qnx8/run_qemu.sh"],
-            "@platforms//cpu:aarch64": ["@score_qnx_unit_tests//src:arm64_qnx8/run_qemu.sh"],
-        }),
+        srcs = ["@score_qnx_unit_tests//src:qemu_test_runner"],
         args = [
             "$(location @score_qnx_unit_tests//src:init)",
             "$(location :%s_pkg_tar)" % name,
@@ -183,10 +180,7 @@ def _test_qnx(name, test, excluded_tests_filter, flaky, tags, args):
 
     sh_binary(
         name = "%s_shell" % name,
-        srcs = select({
-            "@platforms//cpu:x86_64": ["@score_qnx_unit_tests//src:x86_64_qnx8/run_qemu_shell.sh"],
-            "@platforms//cpu:aarch64": ["@score_qnx_unit_tests//src:arm64_qnx8/run_qemu_shell.sh"],
-        }),
+        srcs = ["@score_qnx_unit_tests//src:qemu_shell_runner"],
         args = [
             "$(location @score_qnx_unit_tests//src:init_shell)",
             "$(locations :%s_pkg_tar)" % name,

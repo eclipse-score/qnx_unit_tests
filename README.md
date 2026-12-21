@@ -13,6 +13,7 @@ qnx_unit_tests/
 ├── defs.bzl                # Public API (cc_test_qnx, rust_test_qnx)
 ├── src/
 │   ├── test_qnx.bzl            # Core macro wrapping cc_test/rust_test for QNX microvm execution
+│   ├── qemu_runner.bzl         # Runs QEMU scripts with hermetic rules_qemu prebuilts
 │   ├── runfiles_manifest.bzl   # Bazel rule to list runfiles (for --run_under mode)
 │   ├── x86_64_qnx8/            # x86_64 QNX 8 specific files
 │   │   ├── init.build.template
@@ -47,7 +48,7 @@ qnx_unit_tests/
 ### Prerequisites
 
 - Bazel 8.8.2 (via Bazelisk)
-- QEMU (`qemu-system-x86_64` and/or `qemu-system-aarch64`)
+- QEMU is provided hermetically by `rules_qemu` (`qemu-system-x86_64` / `qemu-system-aarch64` and `share/qemu`); no host QEMU installation is required for Bazel-driven runs
 - KVM access (optional, but strongly recommended for performance)
 - QNX SDP: see the [QNX toolchain setup guide](https://github.com/eclipse-score/bazel_cpp_toolchains/blob/main/docs/integration.md#configure-qnx-toolchains) and [Building with a Local QNX SDP](#building-with-a-local-qnx-sdp)
 

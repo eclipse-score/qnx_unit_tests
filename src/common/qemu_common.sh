@@ -15,17 +15,50 @@
 
 # Shared QEMU launch helpers sourced by x86_64 and aarch64 test scripts.
 
-# Verify the QEMU binary is on PATH and log the detected version.
+# Resolve the QEMU system binary and data dir.
+# Prefers the hermetic binary provided by rules_qemu (via QEMU_SYSTEM_BIN /
+# QEMU_SYSTEM_DATA_DIR env vars, set by the Bazel qemu_system_runner wrapper).
+# Falls back to PATH lookup for manual/local use.
 qemu_check() {
-    local binary="$1"
-    command -v "${binary}" >/dev/null 2>&1 || {
-        echo "ERROR: ${binary} not found. Install: sudo apt-get install -y qemu-system" >&2
+    local binary_name="$1"
+    local expected_binary actual_binary
+
+    expected_binary="$(basename "${binary_name}")"
+
+    if [[ -n "${QEMU_SYSTEM_BIN:-}" ]]; then
+        QEMU_BIN="${QEMU_SYSTEM_BIN}"
+        QEMU_DATA_ARGS=()
+        if [[ -n "${QEMU_SYSTEM_DATA_DIR:-}" ]]; then
+            QEMU_DATA_ARGS=(-L "${QEMU_SYSTEM_DATA_DIR}")
+        fi
+    else
+        QEMU_BIN="${binary_name}"
+        QEMU_DATA_ARGS=()
+    fi
+
+    # A stale QEMU_SYSTEM_BIN must not silently launch the wrong guest emulator.
+    actual_binary="$(basename "${QEMU_BIN}")"
+    if [[ "${actual_binary}" != "${expected_binary}" ]]; then
+        echo "ERROR: QEMU_SYSTEM_BIN (${QEMU_BIN}) does not match requested ${expected_binary}" >&2
         exit 1
-    }
+    fi
+
+    if [[ "${QEMU_BIN}" == */* ]]; then
+        if [[ ! -x "${QEMU_BIN}" ]]; then
+            echo "ERROR: ${QEMU_BIN} not found or not executable" >&2
+            exit 1
+        fi
+    else
+        command -v "${QEMU_BIN}" >/dev/null 2>&1 || {
+            echo "ERROR: ${QEMU_BIN} not found. Install: sudo apt-get install -y qemu-system" >&2
+            exit 1
+        }
+    fi
+
     local version
-    version="$("${binary}" --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)" || true
+    version="$("${QEMU_BIN}" --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)" || true
     if [ -n "${version}" ]; then
-        echo "${binary} version ${version} detected"
+        echo "${QEMU_BIN} version ${version} detected"
     fi
 }
 
