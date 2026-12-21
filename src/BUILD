@@ -14,6 +14,7 @@ load("@bazel_skylib//rules:expand_template.bzl", "expand_template")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_files")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@score_rules_imagefs//rules/qnx:ifs.bzl", "qnx_ifs")
+load("//src:qemu_runner.bzl", "qemu_system_runner")
 load("//src:runfiles_manifest.bzl", "runfiles_manifest")
 
 exports_files(
@@ -134,7 +135,7 @@ runfiles_manifest(
 )
 
 sh_binary(
-    name = "run_under_qnx",
+    name = "run_under_qnx_script",
     testonly = True,
     srcs = select({
         "@platforms//cpu:x86_64": ["x86_64_qnx8/run_under_qnx.sh"],
@@ -144,7 +145,49 @@ sh_binary(
         "common/qemu_common.sh",
         ":init",
         ":run_under_qnx_manifest",
+        "@bazel_tools//tools/bash/runfiles",
     ],
+    tags = ["manual"],
+    visibility = ["//visibility:private"],
+)
+
+QEMU_SYSTEM = select({
+    "@platforms//cpu:x86_64": "@rules_qemu//qemu:qemu-system-x86_64",
+    "@platforms//cpu:aarch64": "@rules_qemu//qemu:qemu-system-aarch64",
+})
+
+qemu_system_runner(
+    name = "run_under_qnx",
+    testonly = True,
+    qemu_system = QEMU_SYSTEM,
+    qemu_system_data = "@rules_qemu//qemu:qemu-system-data",
+    script = ":run_under_qnx_script",
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)
+
+qemu_system_runner(
+    name = "qemu_test_runner",
+    testonly = True,
+    qemu_system = QEMU_SYSTEM,
+    qemu_system_data = "@rules_qemu//qemu:qemu-system-data",
+    script = select({
+        "@platforms//cpu:x86_64": "x86_64_qnx8/run_qemu.sh",
+        "@platforms//cpu:aarch64": "arm64_qnx8/run_qemu.sh",
+    }),
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)
+
+qemu_system_runner(
+    name = "qemu_shell_runner",
+    testonly = True,
+    qemu_system = QEMU_SYSTEM,
+    qemu_system_data = "@rules_qemu//qemu:qemu-system-data",
+    script = select({
+        "@platforms//cpu:x86_64": "x86_64_qnx8/run_qemu_shell.sh",
+        "@platforms//cpu:aarch64": "arm64_qnx8/run_qemu_shell.sh",
+    }),
     tags = ["manual"],
     visibility = ["//visibility:public"],
 )

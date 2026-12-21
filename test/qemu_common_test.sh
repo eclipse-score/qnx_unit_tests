@@ -328,14 +328,50 @@ PATH="$mock_bin:$PATH" bash -c '
 ' _ "$1" || fail "cross-architecture x86 acceleration setup failed"
 
 # Host architecture other than x86_64 avoids depending on the real /dev/kvm
-# and CPU vendor while checking QEMU presence/version handling.
+# and CPU vendor while checking QEMU resolution/version handling.
 PATH="$mock_bin:$PATH" bash -c '
     source "$1"
     qemu_check qemu-system-x86_64
     qemu_check qemu-system-aarch64
-' _ "$1" >"$scratch/qemu-check.stdout" || fail "QEMU binary checks failed"
+' _ "$1" >"$scratch/qemu-check.stdout" || fail "QEMU binary resolution failed"
 grep -q 'qemu-system-x86_64 version 8.2.2 detected' "$scratch/qemu-check.stdout" || \
     fail "QEMU version was not detected"
+
+# Hermetic env vars select the runner-provided binary and data dir. The data
+# dir is a two-element array so paths with spaces stay a single -L argument.
+mock_data_dir="$scratch/share with spaces/qemu"
+mkdir -p "$mock_data_dir"
+QEMU_SYSTEM_BIN="$mock_bin/qemu-system-x86_64" \
+QEMU_SYSTEM_DATA_DIR="$mock_data_dir" bash -c '
+    source "$1"
+    qemu_check qemu-system-x86_64 >/dev/null
+    [[ "$QEMU_BIN" == "$2" ]] || exit 1
+    [[ "${#QEMU_DATA_ARGS[@]}" == 2 ]] || exit 1
+    [[ "${QEMU_DATA_ARGS[0]}" == -L ]] || exit 1
+    [[ "${QEMU_DATA_ARGS[1]}" == "$3" ]] || exit 1
+' _ "$1" "$mock_bin/qemu-system-x86_64" "$mock_data_dir" || \
+    fail "hermetic QEMU binary/data resolution failed"
+
+# Empty data args expand to zero words under `set -u`.
+QEMU_SYSTEM_BIN="$mock_bin/qemu-system-x86_64" bash -c '
+    set -u
+    source "$1"
+    qemu_check qemu-system-x86_64 >/dev/null
+    safe_args=("${QEMU_DATA_ARGS[@]+"${QEMU_DATA_ARGS[@]}"}")
+    [[ "${#safe_args[@]}" == 0 ]]
+' _ "$1" || fail "empty QEMU_DATA_ARGS expanded unexpectedly"
+
+# A stale hermetic binary must not launch the wrong guest emulator.
+set +e
+QEMU_SYSTEM_BIN="$mock_bin/qemu-system-x86_64" bash -c '
+    source "$1"
+    qemu_check qemu-system-aarch64
+' _ "$1" >"$scratch/qemu-arch.stdout" 2>"$scratch/qemu-arch.stderr"
+wrong_arch_rc=$?
+set -e
+[[ "$wrong_arch_rc" == 1 ]] || fail "wrong hermetic QEMU arch returned $wrong_arch_rc"
+grep -q 'does not match requested qemu-system-aarch64' "$scratch/qemu-arch.stderr" || \
+    fail "wrong hermetic QEMU arch was not rejected"
 
 # Unknown guest architecture is a clear fatal error.
 set +e

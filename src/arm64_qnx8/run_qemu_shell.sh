@@ -48,7 +48,7 @@ fi
 
 qemu_setup_accel aarch64
 
-qemu-system-aarch64 \
+"${QEMU_BIN}" "${QEMU_DATA_ARGS[@]+"${QEMU_DATA_ARGS[@]}"}" \
                 -smp 2 \
                 -m 2G \
                 ${ACCEL} \

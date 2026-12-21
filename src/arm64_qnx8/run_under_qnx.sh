@@ -23,13 +23,22 @@
 
 set -euo pipefail
 
-# Resolve SCRIPT_DIR without following symlinks, so it stays in the runfiles tree
-# where Bazel places data dependencies alongside the script.
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# --- begin runfiles.bash initialization v3 ---
+# Copy-pasted from the Bazel Bash runfiles library v3.
+set -uo pipefail; set +e; f=bazel_tools/tools/bash/runfiles/runfiles.bash
+source "${RUNFILES_DIR:-/dev/null}/$f" 2>/dev/null || \
+  source "$(grep -sm1 "^$f " "${RUNFILES_MANIFEST_FILE:-/dev/null}" | cut -f2- -d' ')" 2>/dev/null || \
+  source "$0.runfiles/$f" 2>/dev/null || \
+  source "$(grep -sm1 "^$f " "$0.runfiles_manifest" | cut -f2- -d' ')" 2>/dev/null || \
+  source "$(grep -sm1 "^$f " "$0.exe.runfiles_manifest" | cut -f2- -d' ')" 2>/dev/null || \
+  { echo>&2 "ERROR: cannot find $f"; exit 1; }; f=; set -e
+# --- end runfiles.bash initialization v3 ---
 
-# Locate data dependencies from the sh_binary's runfiles
-IFS_IMAGE="${SCRIPT_DIR}/init.ifs"
-. "${SCRIPT_DIR}/common/qemu_common.sh"
+# Locate data dependencies from the merged runfiles tree. The wrapper exports
+# the runfiles repo prefix because this module may be an external dependency.
+qnx_repo="${WRAPPED_SCRIPT_REPO:-_main}"
+IFS_IMAGE="$(rlocation "${qnx_repo}/src/init.ifs")"
+. "$(rlocation "${qnx_repo}/src/common/qemu_common.sh")"
 
 # The test binary and optional args are passed by --run_under
 TEST_BINARY="$1"
@@ -63,7 +72,7 @@ qemu_write_forwarded_env "${FSDEV_PATH}"
 
 # Copy test runfiles from the merged runfiles tree (PWD), excluding run_under
 # infrastructure files listed in the manifest and .so shared libraries.
-RUN_UNDER_MANIFEST="${SCRIPT_DIR}/run_under_qnx_manifest.txt"
+RUN_UNDER_MANIFEST="$(rlocation "${qnx_repo}/src/run_under_qnx_manifest.txt")"
 if [[ -f "${RUN_UNDER_MANIFEST}" ]]; then
     # Build sorted exclude list from the manifest + additional infrastructure files
     EXCLUDE_FILE=$(mktemp)
@@ -111,7 +120,7 @@ fi
 # --- Launch QEMU (ARM64) ---
 qemu_setup_accel aarch64
 
-qemu-system-aarch64 \
+"${QEMU_BIN}" "${QEMU_DATA_ARGS[@]+"${QEMU_DATA_ARGS[@]}"}" \
     -smp 2 \
     -m 2G \
     ${ACCEL} \

@@ -42,7 +42,7 @@ qemu_setup_accel x86_64
 
 NETWORK="-netdev user,id=net0 -device virtio-net-pci,netdev=net0"
 
-qemu-system-x86_64 \
+"${QEMU_BIN}" "${QEMU_DATA_ARGS[@]+"${QEMU_DATA_ARGS[@]}"}" \
                 -smp 2 \
                 -m 2G \
                 ${ACCEL} \
