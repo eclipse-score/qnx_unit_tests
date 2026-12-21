@@ -49,37 +49,37 @@ qnx_unit_tests/
 - Bazel 8.8.2 (via Bazelisk)
 - QEMU (`qemu-system-x86_64` and/or `qemu-system-aarch64`)
 - KVM access (optional, but strongly recommended for performance)
-- QNX SDP 8.0.5: see the [QNX toolchain setup guide](https://github.com/eclipse-score/bazel_cpp_toolchains/blob/main/docs/integration.md#configure-qnx-toolchains) and [Building with a Local QNX SDP 8.0.5](#building-with-a-local-qnx-sdp-805)
+- QNX SDP: see the [QNX toolchain setup guide](https://github.com/eclipse-score/bazel_cpp_toolchains/blob/main/docs/integration.md#configure-qnx-toolchains) and [Building with a Local QNX SDP](#building-with-a-local-qnx-sdp)
 
-#### Building with a Local QNX SDP 8.0.5
+#### Building with a Local QNX SDP
 
-The prebuilt QNX SDP 8.0.5 archive is stored in the private [`eclipse-score/qnx_sdp_pkg`](https://github.com/eclipse-score/qnx_sdp_pkg) repository.
+The prebuilt QNX SDP archive is stored in the private [`eclipse-score/qnx_sdp_pkg`](https://github.com/eclipse-score/qnx_sdp_pkg) repository.
 If you do not have read access to that repository, build the SDP locally with [`eclipse-score/qnx_sdp`](https://github.com/eclipse-score/qnx_sdp) and redirect Bazel with `--override_repository`.
 
 Before you begin, set up your myQNX credentials and activate a QNX license by following the [`score_qnx_sdp` configuration guide](https://github.com/eclipse-score/qnx_sdp/blob/main/docs/configure.md).
 Make sure the activated license file is available at `/opt/score_qnx/license/licenses` (copy or symlink it from `~/.qnx/license/licenses` if QNX Software Center stored it there).
 
-To build and configure a local QNX SDP 8.0.5:
+To build and configure a local QNX SDP matching the version declared in `MODULE.bazel`:
 
 1. Clone [`eclipse-score/qnx_sdp`](https://github.com/eclipse-score/qnx_sdp) and build and copy the SDP to a directory outside that workspace:
 
    ```bash
    git clone https://github.com/eclipse-score/qnx_sdp.git
    cd qnx_sdp
-   bazel run //:copy_qnx_sdp_805 -- SDP_DIRECTORY
+   bazel run //:copy_qnx_sdp_<XYZ> -- <SDP_DIRECTORY>
    ```
 
-   Replace `SDP_DIRECTORY` with an absolute path to a new or empty directory, for example `/opt/qnx_sdp_805` or `$HOME/qnx_sdp_805`.
-   Pass `--force` before `SDP_DIRECTORY` to overwrite an existing directory.
+   Replace `<XYZ>` with the `sdp_version` declared in `MODULE.bazel` without dots, and `<SDP_DIRECTORY>` with an absolute path to a new or empty directory (for example, `/opt/qnx_sdp` or `$HOME/qnx_sdp`).
+   Pass `--force` before `<SDP_DIRECTORY>` to overwrite an existing directory.
    If you are behind an HTTP/HTTPS proxy, see [Build behind an HTTP/HTTPS proxy](https://github.com/eclipse-score/qnx_sdp/blob/main/docs/build.md#build-behind-an-httphttps-proxy).
 
 2. Add the override to `user.bazelrc` in the root of your `qnx_unit_tests` checkout (or to `~/.bazelrc` to apply it across repositories):
 
    ```text
-   common --override_repository=score_bazel_cpp_toolchains++gcc+qnx_sdp_8_0_5_pkg=SDP_DIRECTORY
+   common --override_repository=score_bazel_cpp_toolchains++gcc+<SDP_PKG_REPO>=<SDP_DIRECTORY>
    ```
 
-   Replace `SDP_DIRECTORY` with the absolute path from step 1.
+   Replace `<SDP_PKG_REPO>` with the `qnx_sdp_*_pkg` repository imported in `MODULE.bazel`, and `<SDP_DIRECTORY>` with the absolute path from step 1.
    This override applies to both x86_64 and AArch64 QNX builds and tests.
 
 For more details on local SDP overrides, see [Use a locally built SDP](https://github.com/eclipse-score/bazel_cpp_toolchains/blob/main/docs/integration.md#use-a-locally-built-sdp).
@@ -312,7 +312,7 @@ This project uses the [Eclipse SCORE](https://github.com/eclipse-score) Bazel ec
 
 | Module | Purpose |
 |---|---|
-| `score_bazel_cpp_toolchains` | QCC cross-compiler (GCC 12.2.0 for QNX SDP 8.0.5) |
+| `score_bazel_cpp_toolchains` | QCC cross-compiler for QNX SDP |
 | `score_toolchains_rust` | Ferrocene Rust toolchain for QNX |
 | `score_rules_imagefs` | QNX IFS image generation (`qnx_ifs` rule) |
 | `score_bazel_platforms` | Platform definitions and config_settings for QNX |
