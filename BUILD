@@ -16,14 +16,13 @@ load("@score_tooling//third_party/format:macros.bzl", "use_format_targets")
 copyright_checker(
     name = "copyright",
     srcs = [
+        "BUILD",
+        "MODULE.bazel",
         "defs.bzl",
         "examples",
         "src",
         "test",
         "third_party",
-        "tools",
-        "BUILD",
-        "MODULE.bazel",
     ],
     config = "@score_tooling//cr_checker/resources:config",
     template = "@score_tooling//cr_checker/resources:templates",

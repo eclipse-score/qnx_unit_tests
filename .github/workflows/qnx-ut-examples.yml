@@ -31,8 +31,8 @@ jobs:
       run:
         shell: bash
     env:
-      SCORE_QNX_USER: ${{ secrets.SCORE_QNX_USER }}
-      SCORE_QNX_PASSWORD: ${{ secrets.SCORE_QNX_PASSWORD }}
+      # Read access to eclipse-score/qnx_sdp_pkg for the QNX SDP release asset
+      GH_TOKEN: ${{ secrets.SCORE_BOT_QNX_PKG_PAT }}
     permissions:
       contents: read
       pull-requests: read
