@@ -20,6 +20,7 @@ set -euo pipefail
 # ../common/qemu_common.sh finds the shared helpers.
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 . "${SCRIPT_DIR}/../common/qemu_common.sh"
+. "${SCRIPT_DIR}/../common/hw_common.sh"
 
 IFS_IMAGE=$1
 TEST_IMAGE=$2
@@ -37,6 +38,10 @@ qemu_write_extra_args "${FSDEV_PATH}" "$@"
 
 # Forward selected environment variables into the guest VM (see qemu_common.sh).
 qemu_write_forwarded_env "${FSDEV_PATH}"
+
+if [[ "${QNX_TARGET:-}" == "hw" ]]; then
+    hw_run "${FSDEV_PATH}"
+fi
 
 qemu_setup_accel x86_64
 

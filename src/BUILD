@@ -124,6 +124,16 @@ qnx_ifs(
     visibility = ["//visibility:public"],
 )
 
+filegroup(
+    name = "hw_scripts",
+    srcs = [
+        "common/hw_common.sh",
+        "common/prepare_test.sh",
+        "common/run_test_hw.sh",
+    ],
+    visibility = ["//visibility:public"],
+)
+
 runfiles_manifest(
     name = "run_under_qnx_manifest",
     testonly = True,
@@ -142,6 +152,7 @@ sh_binary(
     }),
     data = [
         "common/qemu_common.sh",
+        ":hw_scripts",
         ":init",
         ":run_under_qnx_manifest",
     ],
