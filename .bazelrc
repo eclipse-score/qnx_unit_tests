@@ -50,6 +50,20 @@ test:run-under-qnx-aarch64 --test_env=QNX_FORWARD_ENV=QNX_FWD_ENV_CHECK,QNX_FWD_
 test:run-under-qnx-aarch64 --test_env=QNX_FWD_ENV_CHECK=forwarded-into-qnx-guest
 test:run-under-qnx-aarch64 --test_env="QNX_FWD_ENV_CHECK_2=second forwarded value"
 
+# Run on a real board over SSH instead of QEMU. Combine with a qnx-* or
+# run-under-qnx-* config and set QNX_TARGET_HOST, QNX_TARGET_DIR, QNX_TARGET_USER
+# and QNX_TARGET_PASSWORD (see "Running on Real Hardware" in the README).
+test:qnx-hw --test_env=QNX_TARGET=hw
+test:qnx-hw --test_env=QNX_TARGET_HOST
+test:qnx-hw --test_env=QNX_TARGET_DIR
+test:qnx-hw --test_env=QNX_TARGET_USER
+test:qnx-hw --test_env=QNX_TARGET_PASSWORD
+# One board runs one test at a time, and a cached pass says nothing about it.
+test:qnx-hw --local_test_jobs=1
+test:qnx-hw --nocache_test_results
+# ssh writes known_hosts and control sockets, which the sandbox blocks.
+test:qnx-hw --strategy=TestRunner=local
+
 # Test output
 test --test_output=errors
 

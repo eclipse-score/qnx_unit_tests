@@ -22,6 +22,21 @@ sh_test(
     data = ["@score_qnx_unit_tests//src:common/qemu_common.sh"],
 )
 
+sh_test(
+    name = "hw_common_test",
+    size = "small",
+    srcs = ["hw_common_test.sh"],
+    args = ["$(location @score_qnx_unit_tests//src:common/qemu_common.sh)"],
+    data = [
+        "@score_qnx_unit_tests//src:common/qemu_common.sh",
+        "@score_qnx_unit_tests//src:arm64_qnx8/run_qemu.sh",
+        "@score_qnx_unit_tests//src:arm64_qnx8/run_under_qnx.sh",
+        "@score_qnx_unit_tests//src:hw_scripts",
+        "@score_qnx_unit_tests//src:x86_64_qnx8/run_qemu.sh",
+        "@score_qnx_unit_tests//src:x86_64_qnx8/run_under_qnx.sh",
+    ],
+)
+
 cc_test(
     name = "main_cpp",
     srcs = ["main.cpp"],

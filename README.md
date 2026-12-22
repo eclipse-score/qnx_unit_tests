@@ -1,6 +1,6 @@
 ## QNX Unit Tests
 
-Standalone Bazel module for running C++ and Rust unit tests inside QEMU micro-virtual machines on QNX 8 (x86_64 and aarch64).
+Standalone Bazel module for running C++ and Rust unit tests on QNX 8 (x86_64 and aarch64), inside QEMU micro-virtual machines or on a real board.
 
 ### Directory Structure
 
@@ -29,9 +29,11 @@ qnx_unit_tests/
 │   │   ├── startup.sh
 │   │   └── tools.build
 │   └── common/                 # Shared scripts and drivers
+│       ├── hw_common.sh
 │       ├── prepare_test.sh
 │       ├── qemu_common.sh
 │       ├── run_test.sh
+│       ├── run_test_hw.sh
 │       └── virtio9p/           # 9P2000.L resource manager for host-guest file sharing
 ├── third_party/
 │   └── BUILD               # Stubs for QNX system libraries (libslog2, libpci)
@@ -182,6 +184,56 @@ bazel test --config=run-under-qnx-aarch64 //test:main_cpp
 ```
 
 This mode runs all C++ and Rust test targets (no tag filter).
+
+### Running on Real Hardware
+
+Add `--config=qnx-hw` to run the same targets on a board over SSH instead of in QEMU.
+It works with the `*_qnx` targets and with run-under mode:
+
+```shell
+bazel test --config=qnx-aarch64 --config=qnx-hw //test:main_cpp_qnx
+bazel test --config=run-under-qnx-aarch64 --config=qnx-hw //test:main_cpp
+```
+
+Describe the target with these variables:
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `QNX_TARGET_HOST` | yes | Address of the board, or a `Host` alias from `~/.ssh/config` |
+| `QNX_TARGET_DIR` | yes | Absolute path of an existing, writable directory on the board. It must be on a real filesystem: `/tmp` is often a link to `/dev/shmem`, which has no directories |
+| `QNX_TARGET_USER` | no | Login user. Default: the one from the SSH config |
+| `QNX_TARGET_PASSWORD` | no | Login password. Needs `sshpass` on the host. Leave it unset for key-based or passwordless login |
+
+Export them in the shell, or keep them in the git-ignored `user.bazelrc`:
+
+```text
+test:qnx-hw --test_env=QNX_TARGET_HOST=192.168.2.1
+test:qnx-hw --test_env=QNX_TARGET_USER=root
+test:qnx-hw --test_env=QNX_TARGET_DIR=/data/tmp
+```
+
+For another SSH port, a key file or a board behind a jump host, define an alias in `~/.ssh/config` and use it as `QNX_TARGET_HOST`:
+
+```text
+Host my-board
+  HostName 192.168.2.1
+  User root
+  ProxyJump lab-pc
+```
+
+If your key is only in an SSH agent, add `--test_env=SSH_AUTH_SOCK`.
+
+Each test gets its own directory `qnx_ut.<uuid>` below `QNX_TARGET_DIR`.
+The launcher deploys the test there, runs it, fetches `test.xml` and coverage, and removes the directory.
+It also stops the test and removes the directory after a timeout or Ctrl-C.
+
+Mind these differences from QEMU:
+
+- The board keeps its state between tests, for example shared memory, message queues and daemons that a test starts in their own session. Other child processes are killed when the test ends.
+- Tests of one Bazel invocation run one at a time. Nothing stops a second invocation from using the same board.
+- A board can be slower than the default test timeout allows. Raise it with `--test_timeout`.
+
+Other repositories need the `qnx-hw` config from this repository's `.bazelrc` in their own.
 
 ### Shell Mode
 

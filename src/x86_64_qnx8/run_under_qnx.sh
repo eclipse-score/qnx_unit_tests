@@ -30,6 +30,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # Locate data dependencies from the sh_binary's runfiles
 IFS_IMAGE="${SCRIPT_DIR}/init.ifs"
 . "${SCRIPT_DIR}/common/qemu_common.sh"
+. "${SCRIPT_DIR}/common/hw_common.sh"
 
 # The test binary and optional args are passed by --run_under
 TEST_BINARY="$1"
@@ -106,6 +107,10 @@ if [[ -f "${RUN_UNDER_MANIFEST}" ]]; then
     done
 else
     echo "WARNING: run_under manifest not found at ${RUN_UNDER_MANIFEST}, skipping runfiles copy" >&2
+fi
+
+if [[ "${QNX_TARGET:-}" == "hw" ]]; then
+    hw_run "${FSDEV_PATH}"
 fi
 
 # --- Launch QEMU (x86_64, QNX 8) ---
